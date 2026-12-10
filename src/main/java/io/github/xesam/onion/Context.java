@@ -1,11 +1,16 @@
 package io.github.xesam.onion;
 
-import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * 上下文对象
- * 用于在拦截器链中传递数据
+ * 请求上下文对象。
+ *
+ * <p>在整个拦截器链中共享同一份实例：任何拦截器写入的属性，下游拦截器与核心处理器都能读到。
+ * 内部使用 {@link ConcurrentHashMap} 存储属性，因此可以被并发安全地访问。</p>
+ *
+ * <p>每次执行请求时由框架创建一个全新的 {@code Context} 实例，不同请求之间绝不共享，
+ * 从而保证请求之间的上下文隔离。</p>
  *
  * @param <T> 请求类型
  * @author xesam
@@ -13,10 +18,10 @@ import java.util.Map;
 public class Context<T> {
 
     private final T request;
-    private final Map<String, Object> attributes = new HashMap<>();
+    private final Map<String, Object> attributes = new ConcurrentHashMap<>();
 
     /**
-     * 创建上下文对象
+     * 创建上下文对象。
      *
      * @param request 请求对象
      */
@@ -25,7 +30,7 @@ public class Context<T> {
     }
 
     /**
-     * 获取请求对象
+     * 获取请求对象。
      *
      * @return 请求对象
      */
@@ -34,7 +39,7 @@ public class Context<T> {
     }
 
     /**
-     * 设置属性
+     * 设置属性。
      *
      * @param key   属性键
      * @param value 属性值
@@ -46,11 +51,11 @@ public class Context<T> {
     }
 
     /**
-     * 获取属性
+     * 获取属性。
      *
      * @param key 属性键
      * @param <V> 属性值类型
-     * @return 属性值
+     * @return 属性值，不存在时返回 {@code null}
      */
     @SuppressWarnings("unchecked")
     public <V> V getAttribute(String key) {
@@ -58,7 +63,7 @@ public class Context<T> {
     }
 
     /**
-     * 获取属性，如果不存在则返回默认值
+     * 获取属性，不存在时返回默认值。
      *
      * @param key          属性键
      * @param defaultValue 默认值
@@ -71,20 +76,7 @@ public class Context<T> {
     }
 
     /**
-     * 获取属性，如果不存在则返回默认值
-     *
-     * @param key          属性键
-     * @param defaultValue 默认值
-     * @param <V>          属性值类型
-     * @return 属性值或默认值
-     */
-    @SuppressWarnings("unchecked")
-    public <V> V getAttributeOrDefault(String key, V defaultValue) {
-        return getAttribute(key, defaultValue);
-    }
-
-    /**
-     * 移除属性
+     * 移除属性。
      *
      * @param key 属性键
      * @return 上下文对象，用于链式调用
@@ -95,10 +87,10 @@ public class Context<T> {
     }
 
     /**
-     * 检查是否包含属性
+     * 检查是否包含属性。
      *
      * @param key 属性键
-     * @return true 如果包含该属性，否则 false
+     * @return 包含该属性时返回 {@code true}
      */
     public boolean containsAttribute(String key) {
         return attributes.containsKey(key);
